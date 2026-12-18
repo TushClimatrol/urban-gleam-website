@@ -57,18 +57,18 @@ BIZ = {
 }
 HOME = {
     'title': 'Urban Gleam | Cleaners in Sunbury-on-Thames, Surrey & SW London',
-    'desc': 'Vetted, insured eco-friendly cleaners in Sunbury-on-Thames, Surrey & SW London. Domestic cleaning from £22.50/hr, end of tenancy from £130. Rated 5.0 on Google.',
+    'desc': 'Vetted, insured eco-friendly cleaners in Sunbury-on-Thames, Surrey & SW London. Domestic cleaning from £25/hr, end of tenancy from £130. Rated 5.0 on Google.',
 }
 # slug, id used inside index.html, <title>, search description
 SERVICE_META = [
-    ('domestic-cleaning', 'domestic', 'Domestic Cleaning in London & Surrey from £22.50/hr',
-     'Regular weekly or fortnightly home cleaning by the same vetted, insured cleaner. Eco-friendly products included, from £22.50/hr across London & Surrey.'),
+    ('domestic-cleaning', 'domestic', 'Domestic Cleaning in London & Surrey from £25/hr',
+     'Regular weekly or fortnightly home cleaning by the same vetted, insured cleaner. £25/hr with your own products or £30/hr with ours, across London & Surrey.'),
     ('office-cleaning', 'office', 'Office Cleaning in London & Surrey from £25/hr',
      'Office cleaning across London & Surrey — daily, weekly or out of hours. Vetted, insured cleaners and low-odour eco products, from £25/hr.'),
     ('end-of-tenancy-cleaning', 'eot', 'End of Tenancy Cleaning in London & Surrey from £130',
      'End of tenancy cleaning to letting-agent checklist standard. Fixed prices from £130 by property size, carpets optional. London & Surrey, 7 days a week.'),
-    ('after-builders-cleaning', 'builders', 'After Builders Cleaning in London & Surrey from £130',
-     'After builders cleaning that removes fine dust, paint splashes and debris with HEPA vacuums. Fixed prices from £130 by property size. London & Surrey.'),
+    ('after-builders-cleaning', 'builders', 'After Builders Cleaning in London & Surrey',
+     'After builders cleaning that removes fine dust, paint splashes and debris. Quoted individually by property size and condition. London & Surrey, 7 days.'),
     ('spring-cleaning', 'spring', 'Spring Cleaning & Deep Cleaning in London & Surrey',
      'A full spring or deep clean — inside cupboards, behind appliances, tiles, grout and limescale. Eco-friendly products, from £25/hr (minimum 4 hours).'),
     ('one-off-cleaning', 'oneoff', 'One-Off Deep Cleaning in London & Surrey from £25/hr',
@@ -79,10 +79,10 @@ SERVICE_META = [
      'Urgent same-day cleaning across London & Surrey for spills, inspections and last-minute viewings. From £30/hr, £120 minimum. Call 07942 369735.'),
     ('communal-area-cleaning', 'communal', 'Communal Area Cleaning in London & Surrey from £25/hr',
      'Regular cleaning of hallways, stairwells, lifts and bin stores for landlords, managing agents and residents’ associations. From £25/hr, sign-off sheet every visit.'),
-    ('oven-cleaning', 'oven', 'Oven Cleaning in London & Surrey from £45',
-     'Professional oven cleaning with a dip-tank system and non-caustic, food-safe products. Single oven £45, double £65, range cooker £85. Sunbury-on-Thames based.'),
-    ('carpet-cleaning', 'carpet', 'Carpet & Sofa Cleaning in London & Surrey from £25',
-     'Hot-water extraction carpet, rug and sofa cleaning that lifts stains, odours and allergens. £25 per room (minimum £60), sofas from £40. Dry in 2–4 hours.'),
+    ('oven-cleaning', 'oven', 'Oven Cleaning in London & Surrey — £80 any oven',
+     'Professional oven cleaning with a dip-tank system and non-caustic, food-safe products. One fixed price of £80 for any oven. Sunbury-on-Thames based.'),
+    ('carpet-cleaning', 'carpet', 'Carpet & Sofa Cleaning in London & Surrey',
+     'Hot-water extraction carpet, rug and sofa cleaning that lifts stains, odours and allergens. Quoted individually by rooms, pieces and condition. Dry in 2–4 hours.'),
     ('window-cleaning', 'window', 'Window Cleaning in Surrey & SW London from £15',
      'Pure-water exterior window cleaning and hand-finished interior glass for homes and offices. From £15 for a flat or small house. One-off or regular visits.'),
 ]
@@ -122,7 +122,7 @@ ALSO_KNOWN_AS = {
     'window': 'Also called reach-and-wash, pure-water or pole window cleaning for the outside, and traditional window cleaning inside.',
 }
 HOW_BOOKING_WORKS = [
-    ('Choose your service', 'Tell us the size of the job: hours for hourly services, bedrooms for fixed-price cleans.'),
+    ('Choose your service', 'Tell us the size of the job: hours for hourly services (and whether you or we provide the products), bedrooms for end of tenancy cleans.'),
     ('Pick a date and time', 'Slots are available seven days a week.'),
     ('Add your details', 'Your address, how we get in, and any notes — pets, parking, focus areas.'),
     ('Confirm', 'Your booking comes straight to us and we confirm your slot by phone or email. You pay after the clean.'),
@@ -237,21 +237,36 @@ from guides import GUIDES                # article pages, tools/guides.py
 for _, sid, _, _ in SERVICE_META:
     assert sid in SERVICES and sid in SP, f'service {sid} missing from index.html'
 
-def is_fixed(sid): return bool(SERVICES[sid].get('fixed'))
-def is_opt(sid): return bool(SERVICES[sid].get('options'))      # priced per option (oven type, rooms, property)
-def is_hourly(sid): return not is_fixed(sid) and not is_opt(sid)
+def is_fixed(sid): return bool(SERVICES[sid].get('fixed'))      # priced by property size (EOT_PRICES)
+def is_opt(sid): return bool(SERVICES[sid].get('options'))      # priced per option (property type for windows)
+def is_quote(sid): return bool(SERVICES[sid].get('quote'))      # quoted individually (POA)
+def is_flat(sid): return bool(SERVICES[sid].get('flat'))        # one fixed price
+def is_hourly(sid): return bool(SERVICES[sid].get('rate'))
 def opt_prices(sid): return [o for o in SERVICES[sid]['options'] if o[2] is not None]
 def opt_from(sid): return min(o[2] for o in opt_prices(sid))
+def rate(sid, ours=False):
+    # Hourly rate: with the customer's own products (default) or with ours (rate2; services without rate2 always bring everything).
+    s = SERVICES[sid]; return s.get('rate2', s['rate']) if ours else s['rate']
+def has_split(sid): return 'rate2' in SERVICES[sid]
+def min_charge(sid, ours=False): return rate(sid, ours) * SERVICES[sid]['minH']
+def two_rates(sid):
+    # '£25 per hour with your own products and equipment, or £30 per hour when we bring everything'
+    if not has_split(sid): return f'{money(rate(sid))} per hour, fully equipped'
+    return f'{money(rate(sid))} per hour with your own products and equipment, or {money(rate(sid, True))} per hour when we bring everything'
 FIXED_FROM = min(v[0] for v in EOT_PRICES.values() if v)
+PRICE_GUIDE = 'All prices are a guide for one professional cleaner and may vary with the size and condition of the property — we confirm the price with you before we start.'
 def price_line(sid):
     if is_fixed(sid): return f'fixed from {money(FIXED_FROM)}'
+    if is_quote(sid): return 'quoted individually'
+    if is_flat(sid): return f'fixed price {money(SERVICES[sid]["flat"])}'
     if is_opt(sid): return f'fixed from {money(opt_from(sid))}'
     return f'from {money(SERVICES[sid]["rate"])}/hr'
 def min_line(sid):
     s = SERVICES[sid]
     if is_fixed(sid): return 'Priced by property size'
-    if is_opt(sid): return s['m']
-    return f'Minimum {s["minH"]} hours · {money(s["min"])}' if s['minH'] > 2 else f'Minimum {money(s["min"])} per visit'
+    if is_quote(sid): return 'Price confirmed before we start'
+    if is_flat(sid) or is_opt(sid): return s['m']
+    return f'Minimum {s["minH"]} hours' + (f' · {money(rate(sid, True))}/hr with our products' if has_split(sid) else '')
 
 HOME_FAQ = re.findall(r'<button class="faq-q"[^>]*>(.*?)<span class="faq-icon">.*?<div class="faq-a"><p>(.*?)</p>',
                       h[h.index('id="faq"'):h.index('id="contact"')], flags=re.S)
@@ -318,12 +333,16 @@ def ld_faq(items):
 def ld_script(obj):
     return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + '</script>'
 def ld_offer(sid):
+    if is_quote(sid):
+        return {"@type": "Offer", "priceCurrency": "GBP", "url": f"{SITE}/#book"}        # no price: quoted individually
     if is_fixed(sid):
         spec = {"@type": "PriceSpecification", "priceCurrency": "GBP", "minPrice": f"{FIXED_FROM:.2f}"}
+    elif is_flat(sid):
+        spec = {"@type": "PriceSpecification", "priceCurrency": "GBP", "price": f"{SERVICES[sid]['flat']:.2f}"}
     elif is_opt(sid):
         spec = {"@type": "PriceSpecification", "priceCurrency": "GBP", "minPrice": f"{opt_from(sid):.2f}"}
     else:
-        spec = {"@type": "UnitPriceSpecification", "priceCurrency": "GBP", "price": f"{SERVICES[sid]['rate']:.2f}", "unitCode": "HUR", "unitText": "hour"}
+        spec = {"@type": "UnitPriceSpecification", "priceCurrency": "GBP", "minPrice": f"{rate(sid):.2f}", "maxPrice": f"{rate(sid, True):.2f}", "unitCode": "HUR", "unitText": "hour"}
     return {"@type": "Offer", "priceCurrency": "GBP", "url": f"{SITE}/#book", "priceSpecification": spec}
 
 def seo_head(url, title, desc, ld=(), image=None, image_alt=None, robots='index, follow, max-image-preview:large'):
@@ -620,8 +639,12 @@ def option_table(sid):
             f'<tbody>{rows}</tbody></table></div>')
 def hourly_table(sid):
     s = SERVICES[sid]
-    rows = ''.join(f'<tr><td>{hrs} hours</td><td class="p">{money(max(s["rate"] * hrs, s["min"]))}</td></tr>'
-                   for hrs in range(s['minH'], s['minH'] + 4))
+    if has_split(sid):
+        rows = ''.join(f'<tr><td>{hrs} hours</td><td class="p">{money(rate(sid) * hrs)}</td><td class="p">{money(rate(sid, True) * hrs)}</td></tr>'
+                       for hrs in range(s['minH'], s['minH'] + 4))
+        return ('<div class="table-wrap"><table class="eot-table"><thead><tr><th>Length of visit</th><th>Your products &amp; equipment</th><th>We bring everything</th></tr></thead>'
+                f'<tbody>{rows}</tbody></table></div>')
+    rows = ''.join(f'<tr><td>{hrs} hours</td><td class="p">{money(rate(sid) * hrs)}</td></tr>' for hrs in range(s['minH'], s['minH'] + 4))
     return ('<div class="table-wrap"><table class="eot-table"><thead><tr><th>Length of visit</th><th>Price for one cleaner</th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>')
 def fixed_price_sentence():
@@ -638,31 +661,47 @@ SERVICE_PHOTOS = {k: v for k, v in PHOTOS.get('service_photos', {}).items() if n
 top_areas = ['sunbury-on-thames', 'shepperton', 'staines', 'walton-on-thames', 'hampton', 'feltham', 'kingston', 'twickenham', 'richmond', 'wimbledon', 'putney', 'ealing']
 
 OPT_INTRO = {
-    'oven': 'Oven cleaning is a fixed price by oven type, so you know the cost before we start. Add the hob and extractor for one combined price.',
-    'carpet': 'Carpet cleaning is priced per room with a {min} minimum call-out, and sofas and armchairs are priced per piece. Whole-house jobs, rugs and heavily stained carpets are quoted individually.',
     'window': 'Exterior window cleaning is a fixed price by property type. Inside-and-outside cleans, conservatories and taller buildings are quoted after a quick look.',
+}
+QUOTE_INTRO = {
+    'builders': 'Every renovation leaves a different amount of dust, paint and debris, so after builders cleaning is quoted individually rather than by a fixed table. Tell us the size of the property and what work was done — photos on WhatsApp help — and we confirm the price before we start, usually the same day.',
+    'carpet': 'Carpet, rug and upholstery cleaning is quoted individually by the number of rooms or pieces and their condition — a lightly used bedroom carpet and a heavily stained hallway are not the same job. Tell us what needs cleaning and we confirm the price before we start, usually the same day.',
 }
 def service_price_block(sid, name):
     s = SERVICES[sid]
+    if is_quote(sid):
+        return (f'<h2 id="prices">{name} prices</h2>\n'
+                f'<p>{QUOTE_INTRO[sid]}</p>\n'
+                f'<p class="small-note"><strong>Prices are for one professional cleaner</strong> and include products and equipment. No deposit — you pay after the clean.</p>')
+    if is_flat(sid):
+        return (f'<h2 id="prices">{name} prices</h2>\n'
+                f'<p>{name} is one fixed price of <strong>{money(s["flat"])}</strong>, whatever the oven — single, double or range cooker — so you know the cost before we start.</p>\n'
+                f'<p class="small-note"><strong>Prices include eco-friendly products and equipment.</strong> {PRICE_GUIDE} No deposit — you pay after the clean.</p>')
     if is_opt(sid):
         return (f'<h2 id="prices">{name} prices</h2>\n'
-                f'<p>{OPT_INTRO[sid].format(min=money(opt_from(sid)))}</p>\n'
+                f'<p>{OPT_INTRO[sid]}</p>\n'
                 f'{option_table(sid)}\n'
-                '<p class="small-note"><strong>Prices include eco-friendly products and equipment.</strong> No deposit — you pay after the clean.</p>')
+                f'<p class="small-note"><strong>Prices include eco-friendly products and equipment.</strong> {PRICE_GUIDE} No deposit — you pay after the clean.</p>')
     if is_fixed(sid):
         return (f'<h2 id="prices">{name} prices</h2>\n'
                 f'<p>{name} is a fixed price based on the size of the property, not an hourly rate — so you know the cost before we start, however long the job takes.</p>\n'
                 f'{fixed_table()}\n'
                 '<p class="small-note"><strong>Prices are for one professional cleaner</strong> and include eco-friendly products and equipment. '
-                'Homes with four or more bedrooms are quoted individually. No deposit — you pay after the clean.</p>')
+                f'Homes with four or more bedrooms are quoted individually. {PRICE_GUIDE} No deposit — you pay after the clean.</p>')
     return (f'<h2 id="prices">{name} prices</h2>\n'
-            f'<p>{name} costs <strong>{money(s["rate"])} per hour</strong> for one professional cleaner, with a minimum of {s["minH"]} hours ({money(s["min"])}). '
-            'Eco-friendly products and equipment are included, there is no deposit, and you pay after the clean.</p>\n'
+            f'<p>{name} costs <strong>{two_rates(sid)}</strong>, for one professional cleaner, with a minimum of {s["minH"]} hours per visit. '
+            'There is no deposit, and you pay after the clean.</p>\n'
             f'{hourly_table(sid)}\n'
-            '<p class="small-note">Not sure how long you need? Tell us the number of bedrooms and bathrooms when you book and we’ll recommend the hours.</p>')
+            f'<p class="small-note">{PRICE_GUIDE} Not sure how long you need? Tell us the number of bedrooms and bathrooms when you book and we’ll recommend the hours.</p>')
 
 def service_price_faq(sid, name):
     s = SERVICES[sid]
+    if is_quote(sid):
+        return (f'How much does {name.lower()} cost?',
+                'It is quoted individually, because the amount of work varies so much from job to job. Tell us the size of the job and its condition and we confirm a price before we start — usually the same day. Prices are for one professional cleaner and include products and equipment, and you pay after the clean.')
+    if is_flat(sid):
+        return (f'How much does {name.lower()} cost?',
+                f'One fixed price of {money(s["flat"])} for any oven — single, double or range cooker. Products and equipment are included, and you pay after the clean.')
     if is_opt(sid):
         return (f'How much does {name.lower()} cost?',
                 f'It is a fixed price by option: {join_and([o[1].lower() + " " + money(o[2]) for o in opt_prices(sid)])}. '
@@ -672,8 +711,8 @@ def service_price_faq(sid, name):
                 f'It is a fixed price by property size: {fixed_price_sentence()}, with professional carpet cleaning available for a fixed supplement. '
                 'Homes with four or more bedrooms are quoted individually. Prices are for one professional cleaner and include products and equipment.')
     return (f'How much does {name.lower()} cost?',
-            f'{money(s["rate"])} per hour for one professional cleaner, with a minimum of {s["minH"]} hours ({money(s["min"])}). '
-            'Eco-friendly products and equipment are included, and you pay after the clean.')
+            f'{two_rates(sid).capitalize()}, for one professional cleaner, with a minimum of {s["minH"]} hours per visit. '
+            'Prices are a guide and may vary with the size and condition of the property; we confirm before we start, and you pay after the clean.')
 
 def service_figs(sid):
     files = SERVICE_PHOTOS.get(sid, [])
@@ -689,9 +728,11 @@ def service_figs(sid):
 
 def price_card(sid, sp):
     head = (f'<div class="from">Fixed prices</div><div class="amt">{money(FIXED_FROM)} <small>from</small></div>' if is_fixed(sid) else
+            f'<div class="from">Price</div><div class="amt">POA <small>quoted individually</small></div>' if is_quote(sid) else
+            f'<div class="from">Fixed price</div><div class="amt">{money(SERVICES[sid]["flat"])}</div>' if is_flat(sid) else
             f'<div class="from">Fixed prices</div><div class="amt">{money(opt_from(sid))} <small>from</small></div>' if is_opt(sid) else
             f'<div class="from">From</div><div class="amt">{money(SERVICES[sid]["rate"])} <small>/hour</small></div>')
-    head += '<div class="from" style="margin-top:6px;text-transform:none;letter-spacing:0">' + ('Products and equipment included' if is_opt(sid) else 'Price for one professional cleaner') + '</div>'
+    head += '<div class="from" style="margin-top:6px;text-transform:none;letter-spacing:0">' + ('Products and equipment included' if is_opt(sid) or is_flat(sid) else 'Price for one professional cleaner') + '</div>'
     rows = ''.join(f'<div class="sp-price-row"><span>{amp(r[0])}</span><strong>{amp(r[1])}</strong></div>' for r in sp['rows'])
     return (f'<aside class="sp-price-card" aria-label="Prices and booking"><div class="sp-price-head">{head}</div><div class="sp-price-body">{rows}'
             f'<a class="btn btn-solid" href="/#book-{sid}">Book this clean <span class="arr">→</span></a>'
@@ -758,38 +799,39 @@ hub_cards = ''.join(
     f'<a href="/#book-{sid}" aria-label="Book {SHORT_NAME[sid].lower()}">Book →</a></div></article>'
     for slug, sid, _, _ in SERVICE_META)
 hourly_rows = ''.join(
-    f'<tr><td><a href="/services/{slug}/">{SHORT_NAME[sid]}</a></td><td class="p">{money(SERVICES[sid]["rate"])} per hour</td>'
-    f'<td>{SERVICES[sid]["minH"]} hours · {money(SERVICES[sid]["min"])}</td></tr>'
+    f'<tr><td><a href="/services/{slug}/">{SHORT_NAME[sid]}</a></td><td class="p">{money(rate(sid)) if has_split(sid) else "—"}</td>'
+    f'<td class="p">{money(rate(sid, True))}</td><td>{SERVICES[sid]["minH"]} hours</td></tr>'
     for slug, sid, _, _ in SERVICE_META if is_hourly(sid))
 which = ''.join(f'<li>{q}<a href="/services/{SLUG_BY_ID[sid]}/">{SHORT_NAME[sid]} →</a></li>' for q, sid in WHICH_CLEAN)
 hourly_from = min(SERVICES[sid]['rate'] for _, sid, _, _ in SERVICE_META if is_hourly(sid))
 N_SERVICES = {8: 'eight', 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve'}.get(len(SERVICE_META), str(len(SERVICE_META)))
 hub_desc = (f'All {N_SERVICES} Urban Gleam cleaning services and their prices: domestic cleaning from {money(hourly_from)}/hr, '
-            f'end of tenancy from {money(FIXED_FROM)}, oven cleaning from {money(opt_from("oven"))}, carpets {money(opt_from("carpet"))} a room.')
+            f'end of tenancy from {money(FIXED_FROM)}, oven cleaning {money(SERVICES["oven"]["flat"])}. Book online.')
 option_rows = ''.join(
-    f'<tr><td><a href="/services/{slug}/">{SHORT_NAME[sid]}</a></td><td class="p">From {money(opt_from(sid))}</td><td>{SERVICES[sid]["m"]}</td></tr>'
-    for slug, sid, _, _ in SERVICE_META if is_opt(sid))
+    f'<tr><td><a href="/services/{slug}/">{SHORT_NAME[sid]}</a></td><td class="p">{price_line(sid).capitalize()}</td><td>{min_line(sid) if not is_quote(sid) else "By size, rooms and condition"}</td></tr>'
+    for slug, sid, _, _ in SERVICE_META if is_opt(sid) or is_flat(sid) or is_quote(sid))
 body = f'''<section class="sp-hero"><div class="container">
 {c_html}
 <span class="eyebrow" style="display:flex">Services &amp; prices</span>
 <h1>Cleaning services and <span class="accent-g">prices.</span></h1>
-<p class="sp-tag">{N_SERVICES.capitalize()} services, one clear price list. Every price is for one professional cleaner and includes eco-friendly products and equipment. There are no deposits, and you pay after your clean.</p>
+<p class="sp-tag">{N_SERVICES.capitalize()} services, one clear price list. Every price is a guide for one professional cleaner — the final price depends on the size and condition of the property, and we confirm it before we start. There are no deposits, and you pay after your clean.</p>
 </div></section>
 <div class="container" style="padding-bottom:90px">
 <div class="hub-grid">{hub_cards}</div>
 <section class="hub-section" id="prices">
 <h2>Hourly rates</h2>
-<div class="table-wrap"><table class="eot-table"><thead><tr><th>Service</th><th>Rate for one cleaner</th><th>Minimum visit</th></tr></thead><tbody>{hourly_rows}</tbody></table></div>
+<div class="table-wrap"><table class="eot-table"><thead><tr><th>Service</th><th>Your products &amp; equipment</th><th>We bring everything</th><th>Minimum visit</th></tr></thead><tbody>{hourly_rows}</tbody></table></div>
+<p class="small-note">Rates are per hour for one professional cleaner. Choose when you book whether your cleaner uses the products and equipment you have at home, or brings professional eco-friendly products and equipment. Emergency cleans always come fully equipped. {PRICE_GUIDE}</p>
 </section>
 <section class="hub-section">
-<h2>Fixed prices: end of tenancy and after builders cleaning</h2>
+<h2>Fixed prices: end of tenancy cleaning</h2>
 {fixed_table()}
-<p class="small-note">The same fixed prices apply to <a href="/services/end-of-tenancy-cleaning/">end of tenancy cleaning</a> and <a href="/services/after-builders-cleaning/">after builders cleaning</a>. Hourly services exclude professional window, carpet and upholstery cleaning — those are priced separately below.</p>
+<p class="small-note">Fixed prices for <a href="/services/end-of-tenancy-cleaning/">end of tenancy cleaning</a> by property size; homes with four or more bedrooms are quoted individually. Hourly services exclude professional window, carpet and upholstery cleaning — those are priced separately below.</p>
 </section>
 <section class="hub-section">
-<h2>Fixed prices: oven, carpet and window cleaning</h2>
-<div class="table-wrap"><table class="eot-table"><thead><tr><th>Service</th><th>From</th><th>How it’s priced</th></tr></thead><tbody>{option_rows}</tbody></table></div>
-<p class="small-note">Full price lists are on each service page. Anything unusual — a whole house of carpets, a conservatory roof — is quoted individually, usually the same day.</p>
+<h2>Oven, window, carpet and after builders cleaning</h2>
+<div class="table-wrap"><table class="eot-table"><thead><tr><th>Service</th><th>Price</th><th>How it’s priced</th></tr></thead><tbody>{option_rows}</tbody></table></div>
+<p class="small-note">Full details are on each service page. <a href="/services/carpet-cleaning/">Carpet &amp; upholstery</a> and <a href="/services/after-builders-cleaning/">after builders</a> cleaning are quoted individually — tell us about the job and we confirm the price before we start, usually the same day.</p>
 </section>
 <section class="hub-section">
 <h2>Which clean do I need?</h2>
@@ -814,7 +856,7 @@ def area_title(a): return f'Cleaners in {a["name"]} ({a["pc"]})'
 def area_desc(a):
     for n in (3, 2):
         d = (f'Local cleaners in {a["name"]} ({a["pc"]}), covering {join_and(a["hoods"][:n])}. Domestic cleaning from '
-             f'{money(SERVICES["domestic"]["rate"])}/hr, end of tenancy from {money(FIXED_FROM)}. Book online.')
+             f'{money(rate("domestic"))}/hr, end of tenancy from {money(FIXED_FROM)}. Book online.')
         if len(d) <= 160: return d
     return d.replace(' Book online.', '')
 
@@ -856,9 +898,9 @@ for slug, a in AREAS.items():
         (f'Which parts of {name} do you cover?',
          f'All of {a["pc"]}, including {join_and(a["hoods"])}. If you’re not sure, <a href="/#areas">check your postcode</a> or call {BIZ["phone_display"]}.'),
         (f'How much does a cleaner cost in {name}?',
-         f'Regular domestic cleaning is {money(SERVICES["domestic"]["rate"])} per hour (minimum {money(SERVICES["domestic"]["min"])}), one-off and spring cleans are '
-         f'{money(SERVICES["oneoff"]["rate"])} per hour, and end of tenancy and after-builders cleans are a fixed price from {money(FIXED_FROM)}. '
-         f'Prices are for one professional cleaner and are the same in every area we cover — see <a href="/services/#prices">all prices</a>.'),
+         f'Regular domestic cleaning is {two_rates("domestic")} (minimum {SERVICES["domestic"]["minH"]} hours); one-off and spring cleans are '
+         f'the same rates with a {SERVICES["oneoff"]["minH"]}-hour minimum, and end of tenancy cleans are a fixed price from {money(FIXED_FROM)}. '
+         f'Prices are a guide for one professional cleaner, may vary with the size and condition of the property, and are the same in every area we cover — see <a href="/services/#prices">all prices</a>.'),
         (f'How soon can you start in {name}?',
          (f'Our office is in {short} itself, so this is where we can be quickest. ' if slug == HOME_AREA else
           f'{name} is {dist} from our base in Sunbury-on-Thames. ' if near_base(a) else '') +
@@ -882,7 +924,7 @@ for slug, a in AREAS.items():
 <div class="sp-body">
 {review_strip}
 <p>{amp(fill(a['blurb']))}</p>
-<p>We clean {amp(a['homes'])} — from a two-hour weekly tidy to a full agency-standard end of tenancy clean. <strong>Every visit uses non-toxic, biodegradable products</strong> and HEPA-filter vacuums.</p>
+<p>We clean {amp(a['homes'])} — from a three-hour weekly clean to a full agency-standard end of tenancy clean. <strong>Every visit uses non-toxic, biodegradable products</strong>, whether you provide them or we do.</p>
 <h2>Where we clean in {esc(short)}</h2>
 <dl class="facts">
 <div><dt>Postcodes</dt><dd>{esc(a['pc'])}</dd></div>
@@ -913,12 +955,13 @@ for slug, a in AREAS.items():
 </div>
 <aside class="sp-price-card" aria-label="Prices and booking"><div class="sp-price-head"><div class="from">Cleaners in {esc(short)}</div><div class="amt">{money(SERVICES['domestic']['rate'])} <small>/hour</small></div><div class="from" style="margin-top:6px;text-transform:none;letter-spacing:0">Domestic cleaning · one professional cleaner</div></div>
 <div class="sp-price-body">
-<div class="sp-price-row"><span>Domestic cleaning</span><strong>{money(SERVICES['domestic']['rate'])}/hr · min {money(SERVICES['domestic']['min'])}</strong></div>
-<div class="sp-price-row"><span>Office cleaning</span><strong>{money(SERVICES['office']['rate'])}/hr · min {money(SERVICES['office']['min'])}</strong></div>
-<div class="sp-price-row"><span>Spring / one-off deep clean</span><strong>{money(SERVICES['oneoff']['rate'])}/hr · min {SERVICES['oneoff']['minH']} hrs</strong></div>
+<div class="sp-price-row"><span>Domestic cleaning</span><strong>{money(rate('domestic'))}–{money(rate('domestic', True))}/hr · min {SERVICES['domestic']['minH']} hrs</strong></div>
+<div class="sp-price-row"><span>Office cleaning</span><strong>{money(rate('office'))}–{money(rate('office', True))}/hr · min {SERVICES['office']['minH']} hrs</strong></div>
+<div class="sp-price-row"><span>Spring / one-off deep clean</span><strong>{money(rate('oneoff'))}–{money(rate('oneoff', True))}/hr · min {SERVICES['oneoff']['minH']} hrs</strong></div>
 <div class="sp-price-row"><span>End of tenancy</span><strong>Fixed from {money(FIXED_FROM)}</strong></div>
-<div class="sp-price-row"><span>After builders</span><strong>Fixed from {money(FIXED_FROM)}</strong></div>
-<div class="sp-price-row"><span>Emergency / same-day</span><strong>{money(SERVICES['emergency']['rate'])}/hr · min {money(SERVICES['emergency']['min'])}</strong></div>
+<div class="sp-price-row"><span>After builders</span><strong>Quoted individually</strong></div>
+<div class="sp-price-row"><span>Emergency / same-day</span><strong>{money(rate('emergency'))}/hr · min {SERVICES['emergency']['minH']} hrs</strong></div>
+<div class="sp-price-row"><span>Lower rate</span><strong>with your own products</strong></div>
 <a class="btn btn-solid" href="/#book">Book a clean in {esc(short)} <span class="arr">→</span></a>
 <div class="sp-wa-line">or <a href="{esc(wa_link('Hi Urban Gleam, I’d like a cleaning quote in ' + name))}" target="_blank" rel="noopener">ask us on WhatsApp</a> · <a href="tel:{BIZ['phone_e164']}">{BIZ['phone_display']}</a></div>
 </div></aside>
@@ -940,15 +983,18 @@ for key, slug, title, desc in (
 def fill_prices(text):
     def one(m):
         kind, arg = m.group(1), m.group(2)
-        if kind == 'price': return money(SERVICES[arg]['rate'])
-        if kind == 'min': return money(SERVICES[arg]['min'])
-        if kind == 'price_from': return money(FIXED_FROM if is_fixed(arg) else opt_from(arg) if is_opt(arg) else SERVICES[arg]['min'])
+        if kind == 'price': return money(rate(arg))
+        if kind == 'price2': return money(rate(arg, True))
+        if kind == 'min': return money(min_charge(arg))
+        if kind == 'minh': return str(SERVICES[arg]['minH'])
+        if kind == 'flat': return money(SERVICES[arg]['flat'])
+        if kind == 'price_from': return money(FIXED_FROM if is_fixed(arg) else opt_from(arg) if is_opt(arg) else SERVICES[arg]['flat'] if is_flat(arg) else min_charge(arg))
         if kind == 'eot':
             v = EOT_PRICES[arg]; return f'{money(v[0])} / {money(v[1])}' if v else 'Quoted individually'
         if kind == 'opt':
             sid, oid = arg.split(':'); return money(next(o[2] for o in SERVICES[sid]['options'] if o[0] == oid))
         raise KeyError(kind)
-    return re.sub(r'\{(price|min|price_from|eot|opt):([a-z0-9:]+)\}', one, text)
+    return re.sub(r'\{(price|price2|min|minh|flat|price_from|eot|opt):([a-z0-9:]+)\}', one, text)
 
 def guide_block(b):
     kind = b[0]
@@ -1017,7 +1063,7 @@ CAREERS = {
         ('Flexible hours', 'Part-time or full-time. Tell us the mornings, afternoons, evenings or weekends you can do and we build your rota around them.'),
         ('Work close to home', 'Our jobs are in Sunbury, Shepperton, Staines, Walton, Kingston, Twickenham, Richmond and across SW London — we match you to your area.'),
         ('Regular customers', 'Weekly and fortnightly homes mean the same addresses and friendly faces, not a different stranger every day.'),
-        ('Everything provided', 'Eco-friendly, non-toxic products, HEPA vacuums and equipment are supplied, so you never pay for kit.'),
+        ('Everything provided', 'Eco-friendly, non-toxic products and equipment are supplied for the jobs that need them, so you never pay for kit.'),
         ('Paid training', 'Full training on our methods, the end of tenancy checklist and safe product use — experienced or not.'),
         ('A small, friendly team', 'You deal with the owners directly. Good work is noticed and there is room to take on more hours or lead jobs.'),
     ],

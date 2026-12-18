@@ -22,14 +22,16 @@ GUIDES = [
             ('p', 'Regular domestic cleaning is almost always priced per hour, per cleaner. Across Surrey and outer South West London, independent cleaners '
                   'typically charge <strong>£15–£20 an hour</strong> (directory listings for Sunbury-on-Thames show £17–£23), while insured cleaning companies that '
                   'supply products, equipment and a replacement if your cleaner is ill charge <strong>£20–£30 an hour</strong>. Inner London rates run a few pounds higher.'),
-            ('table', ['Service', 'Typical company rate', 'Urban Gleam'], [
-                ['Domestic cleaning (regular)', '£20–£28/hr', '{price:domestic}/hr, minimum {min:domestic}'],
-                ['Office cleaning', '£22–£32/hr', '{price:office}/hr, minimum {min:office}'],
-                ['Spring / deep clean', '£25–£35/hr', '{price:spring}/hr, minimum 4 hours'],
-                ['One-off clean', '£25–£35/hr', '{price:oneoff}/hr, minimum 4 hours'],
-                ['Communal areas (flats)', '£22–£30/hr', '{price:communal}/hr, minimum {min:communal}'],
-                ['Emergency / same-day', '£30–£45/hr', '{price:emergency}/hr, minimum {min:emergency}'],
+            ('table', ['Service', 'Typical company rate', 'Urban Gleam (your products / ours)'], [
+                ['Domestic cleaning (regular)', '£20–£28/hr', '{price:domestic} / {price2:domestic} per hour, minimum {minh:domestic} hours'],
+                ['Office cleaning', '£22–£32/hr', '{price:office} / {price2:office} per hour, minimum {minh:office} hours'],
+                ['Spring / deep clean', '£25–£35/hr', '{price:spring} / {price2:spring} per hour, minimum {minh:spring} hours'],
+                ['One-off clean', '£25–£35/hr', '{price:oneoff} / {price2:oneoff} per hour, minimum {minh:oneoff} hours'],
+                ['Communal areas (flats)', '£22–£30/hr', '{price:communal} / {price2:communal} per hour, minimum {minh:communal} hours'],
+                ['Emergency / same-day', '£30–£45/hr', '{price:emergency} per hour fully equipped, minimum {minh:emergency} hours'],
             ]),
+            ('p', 'Our lower rate applies when you provide the cleaning products and equipment and the higher one when your cleaner brings everything. '
+                  'Every price is a guide for one cleaner and can vary with the size and condition of the property; we confirm it before we start.'),
             ('p', 'A useful rule of thumb for a regular clean is <strong>one hour per bedroom plus one hour</strong>: a two-bedroom flat takes about three hours, '
                   'a four-bedroom house about five. The first visit usually runs longer because it is really a light deep clean.'),
             ('h2', 'End of tenancy cleaning prices'),
@@ -50,19 +52,19 @@ GUIDES = [
                   'paint and adhesive residue differs so much from job to job. In the UK, a full after builders clean typically costs <strong>£150–£500</strong> for a house, '
                   'or around <strong>£25–£40 an hour per cleaner</strong> where it is quoted hourly. Ask whether the price includes inside cupboards, window frames and '
                   'light fittings, and whether a second “settle dust” visit a few days later is included or extra.'),
-            ('p', 'Our after builders prices are the same fixed prices as end of tenancy cleaning: from {price_from:builders} for a studio. '
+            ('p', 'Because the amount of dust varies so much, we quote after builders cleaning individually: tell us the property size and what was done, and we confirm the price before we start. '
                   'Full details on our <a href="/services/after-builders-cleaning/">after builders cleaning</a> page.'),
             ('h2', 'Oven, carpet and window cleaning prices'),
             ('p', 'Specialist cleans are priced per item rather than by time:'),
             ('ul', [
-                '<strong>Oven cleaning:</strong> £45–£70 for a single oven, £65–£95 for a double, £85–£130 for a range cooker. Urban Gleam: single {opt:oven:single}, double {opt:oven:double}, range {opt:oven:range}.',
-                '<strong>Carpet cleaning:</strong> £20–£40 per room with a minimum call-out of £50–£80; a three-piece suite £60–£120. Urban Gleam: {opt:carpet:r1} for one room, {opt:carpet:r3} for three, sofas from {opt:carpet:sofa}.',
+                '<strong>Oven cleaning:</strong> £45–£70 for a single oven, £65–£95 for a double, £85–£130 for a range cooker. Urban Gleam: one fixed price of {flat:oven} for any oven.',
+                '<strong>Carpet cleaning:</strong> £20–£40 per room with a minimum call-out of £50–£80; a three-piece suite £60–£120. Urban Gleam: quoted individually by rooms, pieces and condition.',
                 '<strong>Window cleaning:</strong> £10–£20 for a flat or small terraced house outside, £20–£40 for a semi or detached house, with inside glass adding roughly 50%. Urban Gleam: from {opt:window:flat}.',
             ]),
             ('h2', 'What changes the price'),
             ('ul', [
                 '<strong>Condition.</strong> A home that is cleaned regularly costs less per visit than one that has not been cleaned for months; heavy limescale, grease or mould adds time.',
-                '<strong>Products and equipment.</strong> Some cleaners expect you to provide them; companies usually include them. Eco-friendly products no longer carry a premium with most firms, including ours.',
+                '<strong>Products and equipment.</strong> Some cleaners expect you to provide them; companies usually include them or, like us, charge a little more per hour to bring everything.',
                 '<strong>Frequency.</strong> Weekly and fortnightly cleans are often cheaper per hour than one-offs, and many companies have a longer minimum for one-off and deep cleans.',
                 '<strong>Access and parking.</strong> Controlled parking zones in London boroughs and no on-site parking can add a parking charge; Spelthorne and most of Surrey rarely do.',
                 '<strong>Insurance and vetting.</strong> Public liability insurance, DBS checks and a replacement cleaner when yours is ill are what you pay for above the independent-cleaner rate.',
@@ -71,17 +73,17 @@ GUIDES = [
             ('h2', 'How to compare quotes'),
             ('ul', [
                 'Ask whether the price is <strong>per cleaner</strong> — two cleaners for two hours is four cleaning hours, not two.',
-                'Check that <strong>products and equipment are included</strong>, and that the vacuum has a HEPA filter if anyone in the house has allergies.',
+                'Check whether <strong>products and equipment are included</strong> or charged separately, and what the cleaner needs you to provide.',
                 'For end of tenancy, ask for a <strong>fixed price and a written list</strong> of what is included, and whether they will return free of charge if the agent raises an issue.',
                 'Ask about the <strong>minimum charge</strong> and whether there is a deposit. (We have no deposit — you pay after the clean.)',
                 'Look for recent <strong>Google reviews with photos</strong>; the best evidence of a good clean is a before-and-after picture.',
             ]),
         ],
         'faqs': [
-            ('How much does a cleaner cost per hour in the UK in 2026?', 'Independent cleaners typically charge £15–£20 an hour and insured cleaning companies £20–£30 an hour, with London at the top of each range. Urban Gleam charges {price:domestic} an hour for regular domestic cleaning, with products and equipment included.'),
+            ('How much does a cleaner cost per hour in the UK in 2026?', 'Independent cleaners typically charge £15–£20 an hour and insured cleaning companies £20–£30 an hour, with London at the top of each range. Urban Gleam charges {price:domestic} an hour for regular domestic cleaning with your own products, or {price2:domestic} an hour when we bring everything.'),
             ('How much is an end of tenancy clean?', 'Usually a fixed price by property size: roughly £120–£180 for a studio, £150–£220 for a one-bed, £200–£300 for a two-bed and £300–£450 for a three-bed house, plus £40–£100 for carpets. Urban Gleam charges from {price_from:eot}.'),
             ('Is it cheaper to pay a cleaner hourly or a fixed price?', 'For regular cleaning, hourly is cheaper and more flexible. For one-off jobs with a defined finish — end of tenancy, after builders, oven cleaning — a fixed price protects you if the job takes longer than expected.'),
-            ('Do I need to provide cleaning products?', 'With most independent cleaners, yes. With cleaning companies, including Urban Gleam, products and equipment are included in the price.'),
+            ('Do I need to provide cleaning products?', 'With most independent cleaners, yes. Cleaning companies usually include them; at Urban Gleam you choose — use your own for the lower hourly rate, or we bring everything for a little more.'),
         ],
     },
     {
